@@ -3,70 +3,66 @@
 This project requires FEniCS, gmsh and more. 
 **Using the provided Docker container is strongly recommended.**
 
-## Setup with Docker Container
+## Setup with Docker
 
-### Voraussetzungen
+### Prerequisites
+- [Docker](https://docs.docker.com/get-docker/)
+- [Docker Compose](https://docs.docker.com/compose/install/) (v2+)
+- Ensure the Docker daemon is running:
+  ```bash
+  sudo systemctl start docker
+  ```
 
-- [Docker](https://docs.docker.com/get-docker/) und [Docker Compose](https://docs.docker.com/compose/install/) (v2+)
-- Der Docker-Daemon muss laufen (`sudo systemctl start docker`)
-
-### 1. Repository klonen
-
+### 1. Clone the repository
 ```bash
 git clone https://github.com/fischerfritze/subterra.git
 cd subterra
 ```
 
-### 2. Docker-Images bauen
-
+### 2. Build the Docker images
 ```bash
 docker compose build
 ```
 
-Dies baut zwei Images:
-- **subterra-backend** — Leichtgewichtiger PHP/Laravel-Container mit Vue-Frontend und Queue-Workern
-- **subterra-fenics** — Schweres wissenschaftliches Image (FEniCS + gmsh), wird nur On-Demand pro Job gestartet
+This builds two images:
+- **subterra-backend** — Lightweight PHP/Laravel container with Vue frontend and queue workers
+- **subterra-fenics** — Scientific image (FEniCS + gmsh), started on demand per job
 
-### 3. Container starten
-
+### 3. Start the containers
 ```bash
 docker compose up -d backend redis
 ```
 
-### 4. Web-Frontend aufrufen
-
-Öffne im Browser:
-
+### 4. Open the web interface
+Open in your browser:
 ```
 http://localhost:8000
 ```
 
-### 5. Container stoppen
-
+### 5. Stop the containers
 ```bash
 docker compose down
 ```
 
-Alle Job-Daten bleiben im Docker-Volume `subterra_jobs_data` erhalten.
-Um auch die Volumes zu löschen:
+Job data persists in the Docker volume `subterra_jobs_data`.
 
+To remove volumes as well:
 ```bash
 docker compose down -v
 ```
 
-### Zusammenfassung aller Befehle
+## Command Overview
 
-| Aktion | Befehl |
+| Action | Command |
 |---|---|
-| Images bauen | `docker compose build` |
-| Starten | `docker compose up -d backend redis` |
-| Frontend öffnen | `http://localhost:8000` |
-| Logs ansehen | `docker compose logs -f backend` |
-| Stoppen | `docker compose down` |
-| Stoppen + Daten löschen | `docker compose down -v` |
-| Nur FEniCS-Image neu bauen | `docker compose build fenics` |
-| **Code aktualisieren & neustarten** | `docker compose down && docker compose build && docker compose up -d backend redis` |
-| **Komplett neu bauen & starten** | `docker compose down --remove-orphans && docker compose build --no-cache && docker compose up -d backend redis` |
+| Build images | `docker compose build` |
+| Start services | `docker compose up -d backend redis` |
+| View logs | `docker compose logs -f backend` |
+| Stop | `docker compose down` |
+| Stop + remove data | `docker compose down -v` |
+| Rebuild FEniCS only | `docker compose build fenics` |
+| Update code & restart | `docker compose down && docker compose build && docker compose up -d backend redis` |
+| Full rebuild (no cache) | `docker compose down --remove-orphans && docker compose build --no-cache && docker compose up -d backend redis` |
 
 ## Functionality
 
