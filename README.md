@@ -46,6 +46,10 @@ docker compose exec fenics python3 -m src.mesh_runner --params /subterra/params/
 docker compose exec fenics python3 -m src.sim_runner --params /subterra/params/parameter.json
 ```
 
+Wenn du eine Parameterdatei außerhalb von `/subterra/params` nutzt (z.B. `/subterra/updates/parameter.json`),
+werden Ergebnisse trotzdem zentral unter `/subterra/results` geschrieben.
+Das Mesh/Temp-Verzeichnis bleibt dabei neben der verwendeten Parameterdatei.
+
 #### Interaktive Shell im Container:
 
 ```bash
@@ -215,6 +219,8 @@ python3 -m src.main run
 
 After running simulations:
 - **HDF5 files**: `results/<case_name>/sim_<time>.h5` — Full simulation state with temperature fields
+- **Output policy**: Simulation outputs are always stored in the internal project folder `results/`
+  (inside Docker: `/subterra/results`), independent of the `--params` source path.
 - **COP-values**: based on the tempeature field and the input parameter every single BHE and the overall COP is estimated.
 - **Plots**: Temperature field visualizations:
 

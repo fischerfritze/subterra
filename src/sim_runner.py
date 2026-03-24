@@ -18,7 +18,11 @@ from box import Box
 
 from src.simulation import calculation
 from src.simulation.utils.convert_to_si import run_conversion
-from src.simulation.utils.paths import PARAMETER_FILE, PARAMETER_FILE_SI
+from src.simulation.utils.paths import (
+    PARAMETER_FILE,
+    PARAMETER_FILE_SI,
+    RESULTS_DIR as DEFAULT_RESULTS_DIR,
+)
 
 
 def run_simulation(parameter_file: str = PARAMETER_FILE,
@@ -32,13 +36,16 @@ def run_simulation(parameter_file: str = PARAMETER_FILE,
         parameter_file_si: Path to write/read the SI-converted parameters.
                            Defaults to parameter_si.json next to parameter_file.
     """
-    # Derive paths from parameter file location
+    # Derive parameter paths from selected input file
     param_dir = os.path.dirname(os.path.abspath(parameter_file))
     if parameter_file_si is None:
         parameter_file_si = os.path.join(param_dir, 'parameter_si.json')
-    
+
     temp_dir = os.path.join(param_dir, 'temp')
-    results_dir = os.path.join(param_dir, 'results')
+    # Always write simulation outputs to the internal project results structure.
+    # This keeps outputs centralized under /subterra/results in Docker, even when
+    # parameters are loaded from e.g. /subterra/updates/parameter.json.
+    results_dir = DEFAULT_RESULTS_DIR
     os.makedirs(results_dir, exist_ok=True)
 
     # Patch module-level paths for this run

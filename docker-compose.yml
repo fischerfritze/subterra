@@ -23,10 +23,15 @@ services:
       context: .
       dockerfile: docker/fenics/Dockerfile
     image: subterra-fenics
+    environment:
+      - DISPLAY=${DISPLAY}
+      - QT_X11_NO_MITSHM=1
     volumes:
       # Local directories for parameters, temp files, and results
       - ./params:/subterra/params
       - ./params/temp:/subterra/params/temp
       - ./results:/subterra/results
+      - /tmp/.X11-unix:/tmp/.X11-unix:rw
+    command: ["sleep", "infinity"]
     working_dir: /subterra
     restart: unless-stopped
