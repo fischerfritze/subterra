@@ -47,6 +47,17 @@ def main():
         help="Maximum contour value (default: 40)"
     )
 
+    # ---- analyze-gui command ----
+    analyze_parser = subparsers.add_parser(
+        "analyze-gui", help="Open interactive HDF5 analyzer GUI"
+    )
+    analyze_parser.add_argument(
+        "h5_path",
+        nargs="?",
+        default=None,
+        help="Optional path to a .h5 result file"
+    )
+
     args = parser.parse_args()
 
     if args.command == "mesh":
@@ -69,6 +80,10 @@ def main():
             h5_path=args.h5_path,
             vmax_c=args.vmax_c
         )
+
+    elif args.command == "analyze-gui":
+        from src.visualization.analyze_h5_GUI import launch as launch_analyze_gui
+        launch_analyze_gui(initial_h5_path=args.h5_path)
 
 
 if __name__ == "__main__":
