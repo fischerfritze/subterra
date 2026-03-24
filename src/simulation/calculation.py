@@ -81,7 +81,8 @@ def run_calculation():
         mode=tuple(params_si.meshMode),
         x_0=params_si.mesh.xCenter.value,
         y_0=params_si.mesh.yCenter.value,
-        distance=params_si.mesh.boreholeDistance.value
+        distance=params_si.mesh.boreholeDistance.value,
+        position_list=getattr(params, "BTES_positions_relative", None)
     )
 
     return run_simulation(params, params_si)
@@ -200,8 +201,21 @@ def _run_simulation(params: Box, params_si: Box):
     """DOLFINx implementation of the transient heat-transport solver."""
 
     TEMP_MESH_PATH = path.join(_paths.TEMP_DIR, "temp_mesh.msh")
+    mesh_mode = list(params_si.meshMode)
+    mode_type = mesh_mode[0]
+    mode_param = mesh_mode[1] if len(mesh_mode) > 1 else None
+    if mode_type == "list":
+        mode_detail = len(getattr(params, "BTES_positions_relative", []))
+        if mode_detail == 0:
+            mode_detail = len(msh.load_locations())
+        mode_label = f"list_{mode_detail}"
+    elif mode_param is None:
+        mode_label = str(mode_type)
+    else:
+        mode_label = f"{mode_type}_{mode_param}"
+
     folder_name = (
-        f"{params_si.meshMode[0]}_{params_si.meshMode[1]}"
+        f"{mode_label}"
         f"_κ = {params_si.ground.thermalConductivity.value}"
         f"_{params_si.time.simulationYears.value}years"
     )

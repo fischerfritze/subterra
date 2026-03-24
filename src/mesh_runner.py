@@ -85,13 +85,16 @@ def run_mesh_generation(parameter_file: str = PARAMETER_FILE,
     # Step 2: Load SI parameters
     with open(parameter_file_si, "r") as f:
         params_si = Box(json.load(f))
+    with open(parameter_file, "r") as f:
+        params = Box(json.load(f))
 
     # Step 3: Generate mesh + save locations
     locations = msh.generate_mesh(
         mode=tuple(params_si.meshMode),
         x_0=params_si.mesh.xCenter.value,
         y_0=params_si.mesh.yCenter.value,
-        distance=params_si.mesh.boreholeDistance.value
+        distance=params_si.mesh.boreholeDistance.value,
+        position_list=getattr(params, "BTES_positions_relative", None)
     )
 
     _write_progress(parameter_file, 'mesh', 3, 3, 'Mesh fertig.')

@@ -42,7 +42,7 @@ LOCATIONS_FILE = None  # set dynamically
 # Public API
 # ---------------------------------------------------------------------------
 
-def generate_mesh(mode, x_0, y_0, distance):
+def generate_mesh(mode, x_0, y_0, distance, position_list=None):
     """Generate mesh and save locations to JSON.
 
     Args:
@@ -50,6 +50,7 @@ def generate_mesh(mode, x_0, y_0, distance):
         x_0:      x-coordinate of BHE field centre.
         y_0:      y-coordinate of BHE field centre.
         distance: BHE spacing in metres.
+        position_list: Optional list of [dx, dy] offsets for list mode.
 
     Returns:
         list of [x, y] coordinate pairs (serialisable).
@@ -61,6 +62,9 @@ def generate_mesh(mode, x_0, y_0, distance):
     elif mode[0] == 'square':
         locations, EWS_dict = generate_square_ews(
             x_b0=x_0, y_b0=y_0, d=distance, rings=mode[1])
+    elif mode[0] == 'list':
+        locations, EWS_dict = generate_list_ews(
+            x_b0=x_0, y_b0=y_0, position_list=position_list)
     else:
         raise ValueError(f"Unknown mode: {mode}")
 
@@ -147,6 +151,48 @@ def generate_square_ews(x_b0, y_b0, d, rings):
                 index += 1
 
     return locations, square_EWS
+
+
+def _validate_position_list(position_list):
+    """Validate BTES relative positions.
+
+    Expected shape: [[dx, dy], [dx, dy], ...] with numeric values.
+    """
+    if not isinstance(position_list, list) or len(position_list) == 0:
+        raise ValueError(
+            "For meshMode ['list', ...], 'BTES_positions_relative' must be a non-empty list."
+        )
+
+    for i, item in enumerate(position_list):
+        if not isinstance(item, (list, tuple)) or len(item) != 2:
+            raise ValueError(
+                f"Invalid BTES_positions_relative[{i}]: expected [dx, dy], got {item!r}"
+            )
+        try:
+            float(item[0])
+            float(item[1])
+        except (TypeError, ValueError):
+            raise ValueError(
+                f"Invalid BTES_positions_relative[{i}]: dx and dy must be numeric, got {item!r}"
+            )
+
+
+def generate_list_ews(x_b0, y_b0, position_list):
+    """Generate BHE layout from explicit relative offsets in meters."""
+    _validate_position_list(position_list)
+
+    locations = []
+    list_EWS = {}
+
+    index = 1
+    for dx, dy in position_list:
+        x = x_b0 + float(dx)
+        y = y_b0 + float(dy)
+        list_EWS[f"BH{index:02d}"] = (x, y)
+        locations.append([x, y])
+        index += 1
+
+    return locations, list_EWS
 
 
 # ---------------------------------------------------------------------------
