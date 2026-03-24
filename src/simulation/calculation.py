@@ -163,29 +163,33 @@ def _eval_at_point(mesh, T_func, point_2d):
 
 # Cached BoundingBoxTree for repeated evaluations within one time loop
 _cached_tree = None
+_cached_mesh_id = None
 
 
 def _eval_at_points_batch(mesh, T_func, points_2d):
     """Evaluate *T_func* at multiple 2D points.  Returns 1D np array."""
-    global _cached_tree
+    global _cached_tree, _cached_mesh_id
     from dolfinx.geometry import bb_tree, compute_collisions_points, \
         compute_colliding_cells
 
-    if _cached_tree is None:
+    mesh_id = id(mesh)
+    if _cached_tree is None or _cached_mesh_id != mesh_id:
         _cached_tree = bb_tree(mesh, mesh.topology.dim)
+        _cached_mesh_id = mesh_id
 
     pts3d = np.column_stack([points_2d, np.zeros(len(points_2d))])
     results = np.empty(len(points_2d), dtype=np.float64)
 
-    cell_candidates = compute_collisions_points(_cached_tree, pts3d)
     for i in range(len(points_2d)):
         try:
-            cells_i = compute_colliding_cells(mesh, cell_candidates, pts3d[i:i+1])
-            links = cells_i.links(0)
+            point = np.ascontiguousarray(pts3d[i:i+1], dtype=np.float64)
+            candidates = compute_collisions_points(_cached_tree, point)
+            cells = compute_colliding_cells(mesh, candidates, point)
+            links = cells.links(0)
             if len(links) == 0:
                 results[i] = float('nan')
             else:
-                results[i] = T_func.eval(pts3d[i:i+1], links[0])[0]
+                results[i] = T_func.eval(point, links[0])[0]
         except RuntimeError:
             # GJK collision detection can fail for points near mesh boundaries
             results[i] = float('nan')
