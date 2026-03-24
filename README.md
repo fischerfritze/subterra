@@ -5,76 +5,76 @@ This project requires FEniCS, gmsh and more.
 
 ## Setup with Docker Container
 
-### Voraussetzungen
+### Prerequisites
 
-- [Docker](https://docs.docker.com/get-docker/) und [Docker Compose](https://docs.docker.com/compose/install/) (v2+)
-- Der Docker-Daemon muss laufen (`sudo systemctl start docker`)
+- [Docker](https://docs.docker.com/get-docker/) and [Docker Compose](https://docs.docker.com/compose/install/) (v2+)
+- The Docker daemon must be running (`sudo systemctl start docker`)
 
-### 1. Repository klonen
+### 1. Clone the repository
 
 ```bash
 git clone https://github.com/fischerfritze/subterra.git
 cd subterra
 ```
 
-### 2. Docker-Images bauen
+### 2. Build the Docker image
 
 ```bash
 docker compose build
 ```
 
-Dies baut das FEniCS-Image:
-- **subterra-fenics** — FEniCS + gmsh für Mesherzeugung und Simulationen
+This builds the FEniCS image:
+- **subterra-fenics** — FEniCS + gmsh for mesh generation and simulations
 
-### 3. Container starten
+### 3. Start the container
 
 ```bash
 docker compose up -d
 ```
 
-### 4. Simulation ausführen
+### 4. Run simulations
 
-#### Mesherzeugung und Simulation in einem Schritt:
+#### Generate mesh and run simulation in one workflow:
 
 ```bash
 docker compose exec fenics python3 -m src.mesh_runner --params /subterra/params/parameter.json
 ```
 
-#### Nur Simulation (mit existierendem Mesh):
+#### Run simulation only (with existing mesh):
 
 ```bash
 docker compose exec fenics python3 -m src.sim_runner --params /subterra/params/parameter.json
 ```
 
-Wenn du eine Parameterdatei außerhalb von `/subterra/params` nutzt (z.B. `/subterra/updates/parameter.json`),
-werden Ergebnisse trotzdem zentral unter `/subterra/results` geschrieben.
-Das Mesh/Temp-Verzeichnis bleibt dabei neben der verwendeten Parameterdatei.
+If you use a parameter file outside `/subterra/params` (for example `/subterra/updates/parameter.json`),
+results are still written centrally to `/subterra/results`.
+The mesh/temp directory remains next to the selected parameter file.
 
-#### Interaktive Shell im Container:
+#### Interactive shell inside the container:
 
 ```bash
 docker compose exec fenics bash
 ```
 
-### 5. Container stoppen
+### 5. Stop the container
 
 ```bash
 docker compose down
 ```
 
-### Zusammenfassung aller Befehle
+### Command summary
 
-| Aktion | Befehl |
+| Action | Command |
 |---|---|
-| Image bauen | `docker compose build` |
-| Container starten | `docker compose up -d` |
-| Mesher ausführen | `docker compose exec fenics python3 -m src.mesh_runner --params /subterra/params/parameter.json` |
-| Simulation ausführen | `docker compose exec fenics python3 -m src.sim_runner --params /subterra/params/parameter.json` |
-| Logs ansehen | `docker compose logs -f fenics` |
-| Stoppen | `docker compose down` |
-| Stoppen + Daten löschen | `docker compose down -v` |
-| Container neustarten | `docker compose restart fenics` |
-| **Code aktualisieren & neubauen** | `docker compose down && docker compose build && docker compose up -d` |
+| Build image | `docker compose build` |
+| Start container | `docker compose up -d` |
+| Run mesh generation | `docker compose exec fenics python3 -m src.mesh_runner --params /subterra/params/parameter.json` |
+| Run simulation | `docker compose exec fenics python3 -m src.sim_runner --params /subterra/params/parameter.json` |
+| View logs | `docker compose logs -f fenics` |
+| Stop | `docker compose down` |
+| Stop + delete data volumes | `docker compose down -v` |
+| Restart container | `docker compose restart fenics` |
+| **Update code & rebuild** | `docker compose down && docker compose build && docker compose up -d` |
 
 ## Functionality
 
@@ -125,25 +125,24 @@ $$
 ## Project Structure
 
 ```
-```
 subterra/
-├── docker-compose.yml          # Docker Compose Konfiguration
+├── docker-compose.yml          # Docker Compose configuration
 ├── docker/
 │   ├── fenics/
-│   │   └── Dockerfile          # FEniCS + gmsh Container
-│   └── entrypoint.sh           # FEniCS Container Entrypoint
-├── src/                        # Python-Simulationscode
-│   ├── main.py                 # Hauptroutine
-│   ├── mesh_runner.py          # Mesh-Generierung
+│   │   └── Dockerfile          # FEniCS + gmsh container
+│   └── entrypoint.sh           # FEniCS container entrypoint
+├── src/                        # Python simulation code
+│   ├── main.py                 # Main routine
+│   ├── mesh_runner.py          # Mesh generation
 │   └── simulation/
-│       ├── calculation.py      # FEniCS-Simulation
-│       ├── mesh.py             # Mesh-Utilities
-│       ├── powerprofile.py     # Leistungsprofil
-│       └── utils/              # Pfade, Konvertierung, H5-Writer
-├── params/                     # Parameter-Dateien
-│   ├── parameter.json          # Eingabeparameter
-│   └── parameter_si.json       # Auto-generierte SI-Einheiten
-└── results/                    # Simulationsergebnisse
+│       ├── calculation.py      # FEniCS simulation
+│       ├── mesh.py             # Mesh utilities
+│       ├── powerprofile.py     # Power profile
+│       └── utils/              # Paths, SI conversion, H5 writer
+├── params/                     # Parameter files
+│   ├── parameter.json          # Input parameters
+│   └── parameter_si.json       # Auto-generated SI units
+└── results/                    # Simulation outputs
 ```
 
 ## Usage
