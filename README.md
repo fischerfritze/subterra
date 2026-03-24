@@ -218,10 +218,16 @@ python3 -m src.main run
 ### Output
 
 After running simulations:
-- **HDF5 files**: `results/<case_name>/sim_<time>.h5` — Full simulation state with temperature fields
+- **HDF5 files**: `results/<layout>/<years_dt>/<lambda>/<rhoc>/sim_<time>.h5` — Full simulation state with temperature fields
 - **Output policy**: Simulation outputs are always stored in the internal project folder `results/`
   (inside Docker: `/subterra/results`), independent of the `--params` source path.
 - **COP-values**: based on the tempeature field and the input parameter every single BHE and the overall COP is estimated.
+
+Folder naming scheme:
+- `layout`: `list_<num>`, `hexa_<rings>`, or `square_<rings>`
+- `years_dt`: e.g. `y5_dt24p0h`
+- `lambda`: e.g. `lambda_2p000`
+- `rhoc`: e.g. `rhoc_2000000`
 - **Plots**: Temperature field visualizations:
 
 ```bash

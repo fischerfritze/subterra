@@ -166,6 +166,13 @@ _cached_tree = None
 _cached_mesh_id = None
 
 
+def _fmt_float_for_path(value: float, precision: int = 3) -> str:
+    """Format float into filesystem-friendly token (e.g. 2.0 -> 2p000)."""
+    text = f"{float(value):.{precision}f}"
+    text = text.replace("-", "m").replace(".", "p")
+    return text
+
+
 def _eval_at_points_batch(mesh, T_func, points_2d):
     """Evaluate *T_func* at multiple 2D points.  Returns 1D np array."""
     global _cached_tree, _cached_mesh_id
@@ -218,12 +225,22 @@ def _run_simulation(params: Box, params_si: Box):
     else:
         mode_label = f"{mode_type}_{mode_param}"
 
-    folder_name = (
-        f"{mode_label}"
-        f"_κ = {params_si.ground.thermalConductivity.value}"
-        f"_{params_si.time.simulationYears.value}years"
+    # Nested result structure:
+    # results/<layout>/<years_dt>/<lambda_rhoc>/sim_...h5
+    years_value = int(params.time.simulationYears.value)
+    dt_hours_value = float(params.time.timeStepHours.value)
+    layout_folder = mode_label
+    time_folder = f"y{years_value}_dt{_fmt_float_for_path(dt_hours_value, precision=1)}h"
+    lambda_folder = f"lambda_{_fmt_float_for_path(params_si.ground.thermalConductivity.value, precision=3)}"
+    rhoc_folder = f"rhoc_{_fmt_float_for_path(params_si.ground.heatCapacityDensity.value, precision=0)}"
+
+    base_folder = path.join(
+        _paths.RESULTS_DIR,
+        layout_folder,
+        time_folder,
+        lambda_folder,
+        rhoc_folder,
     )
-    base_folder = path.join(_paths.RESULTS_DIR, folder_name)
     makedirs(base_folder, exist_ok=True)
 
     print(f"Starting simulation with parameters from {_paths.PARAMETER_FILE_SI}")
