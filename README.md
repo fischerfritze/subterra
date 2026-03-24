@@ -167,10 +167,17 @@ Defines the BHE layout:
 - Hexagonal grid with 3 rings  
   `"meshMode": ["hexa", 3]`
 
+- Individually defined positions  
+  `"meshMode": ["list", 0]` with
+  `"positionList": [[0, 0], [5, 0], [-5, 0]]`
+
 Format:
 `["type", rings]`  
 `type:` = grid type,  
 `rings` = number of surrounding BHE rings
+
+For `type = "list"`, `rings` is ignored and `positionList` defines relative
+`[x, y]` offsets from `mesh.xCenter` / `mesh.yCenter`.
 
 ### BHE properties
 `"power"` – change BHE properties

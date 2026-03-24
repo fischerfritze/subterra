@@ -2,6 +2,7 @@
   "version": "2",
   "useMode": "local",
   "meshMode": ["hexa", 2],
+  "positionList": [[0, 0]],
   "enableConvection": true,
 
   "temperatureAbsolute": { "value": 273.15, "unit": "K" },

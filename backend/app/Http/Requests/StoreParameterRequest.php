@@ -20,8 +20,12 @@ class StoreParameterRequest extends FormRequest
         return [
             // Top-level
             'meshMode'           => 'required|array|size:2',
-            'meshMode.0'         => 'required|string|in:hexa,square',
-            'meshMode.1'         => 'required|integer|min:1|max:10',
+            'meshMode.0'         => 'required|string|in:hexa,square,list',
+            'meshMode.1'         => 'required|integer|min:0|max:10',
+            'positionList'       => 'nullable|array|required_if:meshMode.0,list|min:1',
+            'positionList.*'     => 'required|array|size:2',
+            'positionList.*.0'   => 'required|numeric',
+            'positionList.*.1'   => 'required|numeric',
             'enableConvection'   => 'required|boolean',
 
             // Temperature references

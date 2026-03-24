@@ -42,7 +42,7 @@ LOCATIONS_FILE = None  # set dynamically
 # Public API
 # ---------------------------------------------------------------------------
 
-def generate_mesh(mode, x_0, y_0, distance):
+def generate_mesh(mode, x_0, y_0, distance, position_list=None):
     """Generate mesh and save locations to JSON.
 
     Args:
@@ -50,6 +50,8 @@ def generate_mesh(mode, x_0, y_0, distance):
         x_0:      x-coordinate of BHE field centre.
         y_0:      y-coordinate of BHE field centre.
         distance: BHE spacing in metres.
+        position_list: Optional list of relative [x, y] offsets for
+                       mode "list".
 
     Returns:
         list of [x, y] coordinate pairs (serialisable).
@@ -61,6 +63,13 @@ def generate_mesh(mode, x_0, y_0, distance):
     elif mode[0] == 'square':
         locations, EWS_dict = generate_square_ews(
             x_b0=x_0, y_b0=y_0, d=distance, rings=mode[1])
+    elif mode[0] == 'list':
+        print("mesh.py: generating mesh from individually defined BTES positions")
+        locations, EWS_dict = generate_list_ews(
+            x_b0=x_0,
+            y_b0=y_0,
+            position_list=position_list or []
+        )
     else:
         raise ValueError(f"Unknown mode: {mode}")
 
@@ -147,6 +156,20 @@ def generate_square_ews(x_b0, y_b0, d, rings):
                 index += 1
 
     return locations, square_EWS
+
+
+def generate_list_ews(x_b0, y_b0, position_list):
+    """Generate BHE layout from explicit relative coordinate offsets."""
+    locations = []
+    list_EWS = {}
+
+    for index, rel_pos in enumerate(position_list, start=1):
+        x = x_b0 + rel_pos[0]
+        y = y_b0 + rel_pos[1]
+        list_EWS[f"BH{index:02d}"] = (x, y)
+        locations.append([x, y])
+
+    return locations, list_EWS
 
 
 # ---------------------------------------------------------------------------

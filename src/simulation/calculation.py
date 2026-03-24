@@ -77,11 +77,16 @@ def run_calculation():
     with open(_paths.PARAMETER_FILE, "r") as f:
         params = Box(json.load(f))
 
+    position_list = []
+    if hasattr(params_si, 'positionList') and params_si.positionList is not None:
+        position_list = params_si.positionList
+
     msh.generate_mesh(
         mode=tuple(params_si.meshMode),
         x_0=params_si.mesh.xCenter.value,
         y_0=params_si.mesh.yCenter.value,
-        distance=params_si.mesh.boreholeDistance.value
+        distance=params_si.mesh.boreholeDistance.value,
+        position_list=position_list,
     )
 
     return run_simulation(params, params_si)

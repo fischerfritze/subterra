@@ -86,12 +86,17 @@ def run_mesh_generation(parameter_file: str = PARAMETER_FILE,
     with open(parameter_file_si, "r") as f:
         params_si = Box(json.load(f))
 
+    position_list = []
+    if hasattr(params_si, 'positionList') and params_si.positionList is not None:
+        position_list = params_si.positionList
+
     # Step 3: Generate mesh + save locations
     locations = msh.generate_mesh(
         mode=tuple(params_si.meshMode),
         x_0=params_si.mesh.xCenter.value,
         y_0=params_si.mesh.yCenter.value,
-        distance=params_si.mesh.boreholeDistance.value
+        distance=params_si.mesh.boreholeDistance.value,
+        position_list=position_list,
     )
 
     _write_progress(parameter_file, 'mesh', 3, 3, 'Mesh fertig.')
