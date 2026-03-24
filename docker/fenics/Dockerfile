@@ -19,7 +19,8 @@ RUN pip install --no-cache-dir \
     psutil \
     scipy \
     h5py \
-    matplotlib
+    matplotlib \
+    PyQt5
 
 # Copy and prepare entrypoint
 COPY docker/entrypoint.sh /subterra/entrypoint.sh
