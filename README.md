@@ -23,22 +23,33 @@ cd subterra
 docker compose build
 ```
 
-Dies baut zwei Images:
-- **subterra-backend** — Leichtgewichtiger PHP/Laravel-Container mit Vue-Frontend und Queue-Workern
-- **subterra-fenics** — Schweres wissenschaftliches Image (FEniCS + gmsh), wird nur On-Demand pro Job gestartet
+Dies baut das FEniCS-Image:
+- **subterra-fenics** — FEniCS + gmsh für Mesherzeugung und Simulationen
 
 ### 3. Container starten
 
 ```bash
-docker compose up -d backend redis
+docker compose up -d
 ```
 
-### 4. Web-Frontend aufrufen
+### 4. Simulation ausführen
 
-Öffne im Browser:
+#### Mesherzeugung und Simulation in einem Schritt:
 
+```bash
+docker compose exec fenics python3 -m src.mesh_runner --params /subterra/params/parameter.json
 ```
-http://localhost:8000
+
+#### Nur Simulation (mit existierendem Mesh):
+
+```bash
+docker compose exec fenics python3 -m src.sim_runner --params /subterra/params/parameter.json
+```
+
+#### Interaktive Shell im Container:
+
+```bash
+docker compose exec fenics bash
 ```
 
 ### 5. Container stoppen
@@ -47,26 +58,19 @@ http://localhost:8000
 docker compose down
 ```
 
-Alle Job-Daten bleiben im Docker-Volume `subterra_jobs_data` erhalten.
-Um auch die Volumes zu löschen:
-
-```bash
-docker compose down -v
-```
-
 ### Zusammenfassung aller Befehle
 
 | Aktion | Befehl |
 |---|---|
-| Images bauen | `docker compose build` |
-| Starten | `docker compose up -d backend redis` |
-| Frontend öffnen | `http://localhost:8000` |
-| Logs ansehen | `docker compose logs -f backend` |
+| Image bauen | `docker compose build` |
+| Container starten | `docker compose up -d` |
+| Mesher ausführen | `docker compose exec fenics python3 -m src.mesh_runner --params /subterra/params/parameter.json` |
+| Simulation ausführen | `docker compose exec fenics python3 -m src.sim_runner --params /subterra/params/parameter.json` |
+| Logs ansehen | `docker compose logs -f fenics` |
 | Stoppen | `docker compose down` |
 | Stoppen + Daten löschen | `docker compose down -v` |
-| Nur FEniCS-Image neu bauen | `docker compose build fenics` |
-| **Code aktualisieren & neustarten** | `docker compose down && docker compose build && docker compose up -d backend redis` |
-| **Komplett neu bauen & starten** | `docker compose down --remove-orphans && docker compose build --no-cache && docker compose up -d backend redis` |
+| Container neustarten | `docker compose restart fenics` |
+| **Code aktualisieren & neubauen** | `docker compose down && docker compose build && docker compose up -d` |
 
 ## Functionality
 
@@ -99,7 +103,7 @@ $$
 
 **Numerical checks:**
 
-The conservation of energy is numerically checked for each time step: 
+The conservation of energy is numerically checked for each time step:
 
 $$
 \begin{aligned}
@@ -117,23 +121,13 @@ $$
 ## Project Structure
 
 ```
+```
 subterra/
-├── docker-compose.yml          # Docker Compose Orchestrierung
+├── docker-compose.yml          # Docker Compose Konfiguration
 ├── docker/
-│   ├── backend/
-│   │   ├── Dockerfile          # Laravel + Vue Container
-│   │   ├── entrypoint.sh       # Env-Sync für supervisord
-│   │   └── supervisord.conf    # Web-Server + Queue-Worker
 │   ├── fenics/
 │   │   └── Dockerfile          # FEniCS + gmsh Container
 │   └── entrypoint.sh           # FEniCS Container Entrypoint
-├── backend/                    # Laravel 10 API + Vue 3 SPA
-│   ├── app/
-│   │   ├── Http/Controllers/   # API-Controller
-│   │   ├── Jobs/               # Queue-Jobs (Mesh, Simulation)
-│   │   └── Models/             # Eloquent-Models
-│   ├── resources/js/           # Vue 3 Frontend
-│   └── routes/api.php          # API-Routen
 ├── src/                        # Python-Simulationscode
 │   ├── main.py                 # Hauptroutine
 │   ├── mesh_runner.py          # Mesh-Generierung
@@ -167,10 +161,18 @@ Defines the BHE layout:
 - Hexagonal grid with 3 rings  
   `"meshMode": ["hexa", 3]`
 
+- Explicit list of relative borehole offsets
+  `"meshMode": ["list", 0]`
+  with `"BTES_positions_relative": [[dx1, dy1], [dx2, dy2], ...]`
+
 Format:
 `["type", rings]`  
 `type:` = grid type,  
 `rings` = number of surrounding BHE rings
+
+For `"list"` mode, `rings` is ignored and kept only for compatibility.
+Coordinates in `BTES_positions_relative` are meter offsets relative to
+`mesh.xCenter` / `mesh.yCenter`.
 
 ### BHE properties
 `"power"` – change BHE properties
@@ -219,6 +221,15 @@ After running simulations:
 ```bash
 python3 -m src.main plot <h5_path>
 ```
+
+- **Interactive HDF5 analysis GUI**:
+
+```bash
+python3 -m src.main analyze-gui <h5_path>
+```
+
+Note: The GUI requires a desktop display (X11/Wayland). In headless environments,
+use `python3 -m src.main plot <h5_path>` or inspect the HDF5 file directly.
 
 <p align="center">
   <img src="figures/example_result.png" width="600">
