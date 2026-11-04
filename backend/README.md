@@ -1,66 +1,316 @@
-<p align="center"><a href="https://laravel.com" target="_blank"><img src="https://raw.githubusercontent.com/laravel/art/master/logo-lockup/5%20SVG/2%20CMYK/1%20Full%20Color/laravel-logolockup-cmyk-red.svg" width="400" alt="Laravel Logo"></a></p>
+# SubTerra
+
+This project requires FEniCS, gmsh and more. 
+**Using the provided Docker container is strongly recommended.**
+
+## Setup with Docker Container
+
+### Voraussetzungen
+
+- [Docker](https://docs.docker.com/get-docker/) und [Docker Compose](https://docs.docker.com/compose/install/) (v2+)
+- Der Docker-Daemon muss laufen (`sudo systemctl start docker`)
+
+### 1. Repository klonen
+
+```bash
+git clone https://github.com/fischerfritze/subterra.git
+cd subterra
+```
+
+### 2. Docker-Images bauen
+
+```bash
+docker compose build
+```
+
+Dies baut zwei Images:
+- **subterra-backend** — Leichtgewichtiger PHP/Laravel-Container mit Vue-Frontend und Queue-Workern
+- **subterra-fenics** — Schweres wissenschaftliches Image (FEniCS + gmsh), wird nur On-Demand pro Job gestartet
+
+### 3. Container starten
+
+```bash
+docker compose up -d backend redis
+```
+
+### 4. Web-Frontend aufrufen
+
+Öffne im Browser:
+
+```
+http://localhost:8000
+```
+
+### 5. Container stoppen
+
+```bash
+docker compose down
+```
+
+Alle Job-Daten bleiben im Docker-Volume `subterra_jobs_data` erhalten.
+Um auch die Volumes zu löschen:
+
+```bash
+docker compose down -v
+```
+
+### Zusammenfassung aller Befehle
+
+| Aktion | Befehl |
+|---|---|
+| Images bauen | `docker compose build` |
+| Starten | `docker compose up -d backend redis` |
+| Frontend öffnen | `http://localhost:8000` |
+| Logs ansehen | `docker compose logs -f backend` |
+| Stoppen | `docker compose down` |
+| Stoppen + Daten löschen | `docker compose down -v` |
+| Nur FEniCS-Image neu bauen | `docker compose build fenics` |
+| **Code aktualisieren & neustarten** | `docker compose down && docker compose build && docker compose up -d backend redis` |
+| **Komplett neu bauen & starten** | `docker compose down --remove-orphans && docker compose build --no-cache && docker compose up -d backend redis` |
+
+## Functionality
+
+A Python-based toolkit for two dimensional simulations of borehole thermal energy storage (BTES) with finite elments using FEniCS [^1]. For the calculation the heat transport equation is be solved:
+
+$$
+\frac{\partial T}{\partial t}- a_{\mathrm{eff}}  \Delta T+ b  (\mathbf{v}\cdot \nabla T)= \frac{f}{(\rho c)_{\mathrm{g}}},
+$$
+
+$$
+a_{\mathrm{eff}} = \left( \frac{\kappa}{\rho c} \right)_{\mathrm{eff}}, \ \ \ \ \ \ \ \ \ b = n_{\mathrm{p}} \frac{(\rho c)_{\mathrm{w}}}{(\rho c)_{\mathrm{g}}}.
+$$
+
+**Key assumtions:**
+
+- Both media (water, ground) are assumed to have *similar temperatures*:   $T_\mathrm{w} = T_\mathrm{g}$ [^2].
+- Vertical groundwater flow and pressure effects are neglected; water density $\rho_w$ is *temperature-independent* [^2] 
+- The soil is *homogeneous* and *isotropic* with respect to $\kappa_g$ and $(\rho c)_g$.
+- The terrestrial heat flux ($\approx 65 \text{mWm}^{-2}$) is negligible relative to the BHE heat rate.
+- Assuming vertical symmetry, the numerical analysis can be reduced to *two dimensions*.
+- *Dirichlet boundary conditions*, where at great distance the ground temperature $T_0$ is kept constant.
+- The individual BHEs are modeled using the FEniCS `PointSource()` function with time-dependent heat flux: $f(t, \mathbf{r}) = q(t)\sum_j \delta(\mathbf{r}-\mathbf{r}_j)$.
+- The *heat utilization rate* $\eta$ is the ratio of extracted heat over stored heat determined by:
+
+  $q(t)  = A - B \cos \left( \frac{2 \pi}  {t_\mathrm{year}} \cdot t \right) \Rightarrow \eta = \frac{Q_\mathrm{out}}{Q_\mathrm{in}}$
 
 <p align="center">
-<a href="https://github.com/laravel/framework/actions"><img src="https://github.com/laravel/framework/workflows/tests/badge.svg" alt="Build Status"></a>
-<a href="https://packagist.org/packages/laravel/framework"><img src="https://img.shields.io/packagist/dt/laravel/framework" alt="Total Downloads"></a>
-<a href="https://packagist.org/packages/laravel/framework"><img src="https://img.shields.io/packagist/v/laravel/framework" alt="Latest Stable Version"></a>
-<a href="https://packagist.org/packages/laravel/framework"><img src="https://img.shields.io/packagist/l/laravel/framework" alt="License"></a>
+  <img src="figures/powerprofile.png" width="800">
 </p>
 
-## About Laravel
+**Numerical checks:**
 
-Laravel is a web application framework with expressive, elegant syntax. We believe development must be an enjoyable and creative experience to be truly fulfilling. Laravel takes the pain out of development by easing common tasks used in many web projects, such as:
+The conservation of energy is numerically checked for each time step: 
 
-- [Simple, fast routing engine](https://laravel.com/docs/routing).
-- [Powerful dependency injection container](https://laravel.com/docs/container).
-- Multiple back-ends for [session](https://laravel.com/docs/session) and [cache](https://laravel.com/docs/cache) storage.
-- Expressive, intuitive [database ORM](https://laravel.com/docs/eloquent).
-- Database agnostic [schema migrations](https://laravel.com/docs/migrations).
-- [Robust background job processing](https://laravel.com/docs/queues).
-- [Real-time event broadcasting](https://laravel.com/docs/broadcasting).
+$$
+\begin{aligned}
+\int_{t_i}^{t_i + \Delta t} \mathrm{d}t \  q(t) + \int_\Omega \mathrm{d}V \  \rho c \big[T(\mathbf{r}, t_i + \Delta t) - T(\mathbf{r}, t_i)\big]  - \int_{\partial \Omega} \mathrm{d}s \ \kappa \big[\mathbf{n} \cdot \nabla T\big]
+= 0
+\end{aligned}
+$$
 
-Laravel is accessible, powerful, and provides tools required for large, robust applications.
+The Peclet number $Pe$ is checked before every simulation:
 
-## Learning Laravel
+$$
+Pe = \frac{v_{x} \cdot \Delta x}{a_\mathrm{eff}} \leq 2.
+$$
 
-Laravel has the most extensive and thorough [documentation](https://laravel.com/docs) and video tutorial library of all modern web application frameworks, making it a breeze to get started with the framework.
+## Project Structure
 
-You may also try the [Laravel Bootcamp](https://bootcamp.laravel.com), where you will be guided through building a modern Laravel application from scratch.
+```
+subterra/
+├── docker-compose.yml          # Docker Compose Orchestrierung
+├── docker/
+│   ├── backend/
+│   │   ├── Dockerfile          # Laravel + Vue Container
+│   │   ├── entrypoint.sh       # Env-Sync für supervisord
+│   │   └── supervisord.conf    # Web-Server + Queue-Worker
+│   ├── fenics/
+│   │   └── Dockerfile          # FEniCS + gmsh Container
+│   └── entrypoint.sh           # FEniCS Container Entrypoint
+├── backend/                    # Laravel 10 API + Vue 3 SPA
+│   ├── app/
+│   │   ├── Http/Controllers/   # API-Controller
+│   │   ├── Jobs/               # Queue-Jobs (Mesh, Simulation)
+│   │   └── Models/             # Eloquent-Models
+│   ├── resources/js/           # Vue 3 Frontend
+│   └── routes/api.php          # API-Routen
+├── src/                        # Python-Simulationscode
+│   ├── main.py                 # Hauptroutine
+│   ├── mesh_runner.py          # Mesh-Generierung
+│   └── simulation/
+│       ├── calculation.py      # FEniCS-Simulation
+│       ├── mesh.py             # Mesh-Utilities
+│       ├── powerprofile.py     # Leistungsprofil
+│       └── utils/              # Pfade, Konvertierung, H5-Writer
+├── params/                     # Parameter-Dateien
+│   ├── parameter.json          # Eingabeparameter
+│   └── parameter_si.json       # Auto-generierte SI-Einheiten
+└── results/                    # Simulationsergebnisse
+```
 
-If you don't feel like reading, [Laracasts](https://laracasts.com) can help. Laracasts contains thousands of video tutorials on a range of topics including Laravel, modern PHP, unit testing, and JavaScript. Boost your skills by digging into our comprehensive video library.
+## Usage
 
-## Laravel Sponsors
+## Input Parameters
 
-We would like to extend our thanks to the following sponsors for funding Laravel development. If you are interested in becoming a sponsor, please visit the [Laravel Partners program](https://partners.laravel.com).
+Edit `params/parameter.json` to configure the simulation.
 
-### Premium Partners
+### Mesh configuration (`"meshMode"`)
 
-- **[Vehikl](https://vehikl.com/)**
-- **[Tighten Co.](https://tighten.co)**
-- **[WebReinvent](https://webreinvent.com/)**
-- **[Kirschbaum Development Group](https://kirschbaumdevelopment.com)**
-- **[64 Robots](https://64robots.com)**
-- **[Curotec](https://www.curotec.com/services/technologies/laravel/)**
-- **[Cyber-Duck](https://cyber-duck.co.uk)**
-- **[DevSquad](https://devsquad.com/hire-laravel-developers)**
-- **[Jump24](https://jump24.co.uk)**
-- **[Redberry](https://redberry.international/laravel/)**
-- **[Active Logic](https://activelogic.com)**
-- **[byte5](https://byte5.de)**
-- **[OP.GG](https://op.gg)**
+Defines the BHE layout:
 
-## Contributing
+- Single BHE  
+  `"meshMode": ["hexa", 0]`
 
-Thank you for considering contributing to the Laravel framework! The contribution guide can be found in the [Laravel documentation](https://laravel.com/docs/contributions).
+- Square grid with 2 rings  
+  `"meshMode": ["square", 2]`
 
-## Code of Conduct
+- Hexagonal grid with 3 rings  
+  `"meshMode": ["hexa", 3]`
 
-In order to ensure that the Laravel community is welcoming to all, please review and abide by the [Code of Conduct](https://laravel.com/docs/contributions#code-of-conduct).
+- Individually defined positions  
+  `"meshMode": ["list", 0]` with
+  `"BTES_positions_relative": [[0, 0], [5, 0], [-5, 0]]`
 
-## Security Vulnerabilities
+Format:
+`["type", rings]`  
+`type:` = grid type,  
+`rings` = number of surrounding BHE rings
 
-If you discover a security vulnerability within Laravel, please send an e-mail to Taylor Otwell via [taylor@laravel.com](mailto:taylor@laravel.com). All security vulnerabilities will be promptly addressed.
+For `type = "list"`, `rings` is ignored and `BTES_positions_relative` defines relative
+`[x, y]` offsets from `mesh.xCenter` / `mesh.yCenter`.
+
+### BHE properties
+`"power"` – change BHE properties
+
+### BTES geometry
+`"mesh"` – change BTES geometry and mesh resolution
+
+### Subsurface properties
+`"ground"` and `"groundwater"` – with `"modelType"` defined after. [^3]
+
+
+<div align="center">
+
+<em>Table 1: Overview of model parameters</em>
+
+<table>
+<tr><th></th><th>Parameters</th></tr>
+<tr><td>Ground</td><td>ρ<sub>g</sub>, c<sub>g</sub>, κ<sub>g</sub>, T₀</td></tr>
+<tr><td>Water</td><td><b>v</b> = (v<sub>x</sub>, v<sub>y</sub>)<sup>T</sup>, ρ<sub>w</sub>, c<sub>w</sub></td></tr>
+<tr><td>Model</td><td>{1,2,3}, n<sub>p</sub></td></tr>
+<tr><td>Mesh</td><td>L<sub>x</sub>, L<sub>y</sub>, ms, ms<sub>fine</sub></td></tr>
+<tr><td>Time</td><td>Δt, t<sub>end</sub></td></tr>
+<tr><td>BHE</td><td>η, γ, T<sub>H</sub>, r<sub>BHE</sub></td></tr>
+<tr><td>BTES</td><td>square / hexagonal, N, d</td></tr>
+</table>
+
+</div>
+
+
+### Run Simulations
+
+First set your parameters in `params/parameter.json` and then run the main routine:
+
+```bash
+python3 -m src.main run
+```
+
+
+### Output
+
+After running simulations:
+- **HDF5 files**: `results/<case_name>/sim_<time>.h5` — Full simulation state with temperature fields
+- **COP-values**: based on the tempeature field and the input parameter every single BHE and the overall COP is estimated.
+- **Plots**: Temperature field visualizations:
+
+```bash
+python3 -m src.main plot <h5_path>
+```
+
+<p align="center">
+  <img src="figures/example_result.png" width="600">
+</p>
+
+Numerically computed 1D temperature profiles for different time steps 
+($20 \mathrm{a}$, $30 \mathrm{a}$, $40 \mathrm{a}$, $50 \mathrm{a}$) 
+along the x-axis ($y = 0$) and the 2D contour plot after $t = 30\,\mathrm{a}$ 
+for the simulation with 37 BHEs ($d = 3\,\mathrm{m}$), 
+thermal conductivity $\kappa = 2.11\,\mathrm{W\,m^{-1}\,K^{-1}}$, 
+groundwater velocity $v_x = 2.5\,\mathrm{cm\,day^{-1}}$, 
+utilization rate $\eta = 0.7$, 
+and porosity $n_\mathrm{p} = 0.2$.
+
+### Viewing Results
+
+You can inspect HDF5 files with VSCode extension [H5Web](https://marketplace.visualstudio.com/items?itemName=h5web.vscode-h5web) or use the built-in plotting utilities in `src/plot.py`:
+inspect HDF5 files with Python:
+```python
+import h5py
+with h5py.File('results/your_simulation/sim_20years.h5', 'r') as f:
+    print(list(f.keys()))
+```
+
+## Nomenclature
+
+<div align="center">
+
+<table>
+<tr>
+<th>Symbol</th>
+<th>Description</th>
+<th>Unit</th>
+</tr>
+
+<tr><td>$T(t,\mathbf{r})$</td><td>Temperature</td><td>$\mathrm{K}$</td></tr>
+<tr><td>$t$</td><td>Time</td><td>$\mathrm{s}$</td></tr>
+<tr><td>$\mathbf{v}$</td><td>Velocity vector field</td><td>$\mathrm{m\,s^{-1}}$</td></tr>
+<tr><td>$\rho$</td><td>Density</td><td>$\mathrm{kg\,m^{-3}}$</td></tr>
+<tr><td>$a_\mathrm{eff}$</td><td>Diffusion constant</td><td>$\mathrm{m^{2}\,s^{-1}}$</td></tr>
+<tr><td>$b$</td><td>Convection constant</td><td>—</td></tr>
+<tr><td>$f(t,\mathbf{r})$</td><td>Heat source / sink</td><td>$\mathrm{W\,m^{-3}}$</td></tr>
+<tr><td>$c$</td><td>Thermal capacity</td><td>$\mathrm{J\,kg^{-1}\,K^{-1}}$</td></tr>
+<tr><td>$\kappa$</td><td>Thermal conductivity</td><td>$\mathrm{W\,m^{-1}\,K^{-1}}$</td></tr>
+<tr><td>$n_\mathrm{p}$</td><td>Porosity</td><td>—</td></tr>
+<tr><td>$Pe$</td><td>Peclet number</td><td>—</td></tr>
+<tr><td>$Q$</td><td>Thermal energy</td><td>$\mathrm{kWh\,m^{-1}}$</td></tr>
+<tr><td>$q(t)$</td><td>Thermal power profile</td><td>$\mathrm{W\,m^{-1}}$</td></tr>
+<tr><td>$\mathbf{r}$</td><td>Position vector</td><td>$\mathrm{m}$</td></tr>
+<tr><td>$\Omega$</td><td>Domain</td><td>$\mathrm{m}$</td></tr>
+<tr><td>$\mathbf{n}$</td><td>Normal vector</td><td>$\mathrm{m}$</td></tr>
+<tr><td>$\Delta x$</td><td>Maximum mesh size</td><td>$\mathrm{m}$</td></tr>
+<tr><td>$\mathrm{COP}$</td><td>Coefficient of performance</td><td>—</td></tr>
+<tr><td>$\gamma$</td><td>Engineering factor</td><td>—</td></tr>
+<tr><td>$ms$</td><td>Mesh size factor</td><td>$\mathrm{m}$</td></tr>
+<tr><td>$\eta$</td><td>Heat utilization rate</td><td>—</td></tr>
+<tr><td>$W, E$</td><td>Energy</td><td>$\mathrm{kWh\,m^{-1}}$</td></tr>
+<tr><td>$r$</td><td>Radius</td><td>$\mathrm{m}$</td></tr>
+<tr><td>$d$</td><td>BHE spacing distance</td><td>$\mathrm{m}$</td></tr>
+<tr><td>$L$</td><td>Size of calculation area</td><td>$\mathrm{m}$</td></tr>
+
+</table>
+
+</div>
+
+---
+
+[^1]: Alnaes, M. S., et al. (2015). The FEniCS Project Version 1.5. *Archive of Numerical Software, 3*.
+
+[^2]: Kobus, H. (1992). Schadstoffe im Grundwasser. Wärme- und Schadstofftransport im Grundwasser. In H. Kobus (Hrsg.), *Wärme- und Schadstofftransport im Grundwasser*. Weinheim: VCH.
+   
+[^3]: Arbeitskreis Geothermie, et al. (2015). *Empfehlungen Oberflächennahe Geothermie – Planung, Bau, Betrieb und Überwachung (EA Geothermie)*. Berlin: Ernst und Sohn.
 
 ## License
 
-The Laravel framework is open-sourced software licensed under the [MIT license](https://opensource.org/licenses/MIT).
+**SubTerra: Copyright, license, and disclaimer of warranty**
+
+See COPYING for copyright and a list of contributors.
+
+SubTerra is free software: you can redistribute it and/or modify it under the terms of the GNU General Public License as published by the Free Software Foundation, either version 3 of the License, or (at your option) any later version.
+
+SubTerra is distributed in the hope that it will be useful, but WITHOUT ANY WARRANTY; without even the implied warranty of MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See the GNU General Public License for more details.
+
+You should have received a copy of the GNU General Public License along with this program. If not, see https://www.gnu.org/licenses/.
+
+---
+
+**Last updated:** February 2026

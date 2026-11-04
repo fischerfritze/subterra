@@ -187,16 +187,7 @@ class SimulationController extends Controller
             ], 422);
         }
 
-        // Search for the file in results directory (including subdirs)
-        $resultsDir = $job->resultsDir();
-        $found = null;
-        foreach (glob($resultsDir . '/*/' . $filename) ?: [] as $f) {
-            $found = $f;
-            break;
-        }
-        if (!$found && file_exists($resultsDir . '/' . $filename)) {
-            $found = $resultsDir . '/' . $filename;
-        }
+        $found = $job->resultFilePaths()[$filename] ?? null;
 
         if (!$found) {
             return response()->json(['error' => 'File not found.'], 404);

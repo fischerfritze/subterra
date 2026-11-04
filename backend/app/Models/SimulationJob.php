@@ -104,21 +104,28 @@ class SimulationJob extends Model
      */
     public function resultFiles(): array
     {
+        return array_keys($this->resultFilePaths());
+    }
+
+    /**
+     * Map result file names to their paths in the nested results directory.
+     */
+    public function resultFilePaths(): array
+    {
         $dir = $this->resultsDir();
         if (!is_dir($dir)) {
             return [];
         }
 
         $files = [];
-        foreach (glob($dir . '/**/*.h5') ?: [] as $f) {
-            $files[] = basename($f);
-        }
-        // Also check subdirs
-        foreach (glob($dir . '/*/*.h5') ?: [] as $f) {
-            $files[] = str_replace($dir . '/', '', $f);
+        $iterator = new \RecursiveIteratorIterator(new \RecursiveDirectoryIterator($dir, \FilesystemIterator::SKIP_DOTS));
+        foreach ($iterator as $file) {
+            if ($file->getExtension() === 'h5') {
+                $files[$file->getFilename()] = $file->getPathname();
+            }
         }
 
-        return array_unique($files);
+        return $files;
     }
 
     /**

@@ -1,9 +1,12 @@
 # SubTerra
 
-This project requires FEniCS, gmsh and more. 
-**Using the provided Docker container is strongly recommended.**
+This project requires FEniCSx, gmsh and more.
+**Using the provided Docker containers is strongly recommended.**
 
-## Setup with Docker Container
+This is the version with the web interface. The headless container version lives on the
+[`main`](https://github.com/fischerfritze/subterra/tree/main) branch.
+
+## Setup with Docker
 
 ### Prerequisites
 
@@ -13,68 +16,60 @@ This project requires FEniCS, gmsh and more.
 ### 1. Clone the repository
 
 ```bash
-git clone https://github.com/fischerfritze/subterra.git
+git clone --branch gui https://github.com/fischerfritze/subterra.git
 cd subterra
 ```
 
-### 2. Build the Docker image
+### 2. Build the Docker images
 
 ```bash
-docker compose build
+docker compose --profile build build
 ```
 
-This builds the FEniCS image:
-- **subterra-fenics** — FEniCS + gmsh for mesh generation and simulations
+This builds two images:
+- **subterra-backend** — Laravel API, Vue frontend and queue workers
+- **subterra-fenics** — FEniCSx + gmsh, started on demand for each job
 
-### 3. Start the container
+### 3. Start the web interface
 
 ```bash
-docker compose up -d
+docker compose up -d backend redis
 ```
 
-### 4. Run simulations
+Then open <http://localhost:8000>.
 
-#### Generate mesh and run simulation in one workflow:
-
-```bash
-docker compose exec fenics python3 -m src.mesh_runner --params /subterra/params/parameter.json
-```
-
-#### Run simulation only (with existing mesh):
-
-```bash
-docker compose exec fenics python3 -m src.sim_runner --params /subterra/params/parameter.json
-```
-
-If you use a parameter file outside `/subterra/params` (for example `/subterra/updates/parameter.json`),
-results are still written centrally to `/subterra/results`.
-The mesh/temp directory remains next to the selected parameter file.
-
-#### Interactive shell inside the container:
-
-```bash
-docker compose exec fenics bash
-```
-
-### 5. Stop the container
+### 4. Stop
 
 ```bash
 docker compose down
 ```
 
-### Command summary
+Job data stays in the Docker volume `subterra_jobs_data`. `docker compose down -v` deletes it too.
 
-| Action | Command |
-|---|---|
-| Build image | `docker compose build` |
-| Start container | `docker compose up -d` |
-| Run mesh generation | `docker compose exec fenics python3 -m src.mesh_runner --params /subterra/params/parameter.json` |
-| Run simulation | `docker compose exec fenics python3 -m src.sim_runner --params /subterra/params/parameter.json` |
-| View logs | `docker compose logs -f fenics` |
-| Stop | `docker compose down` |
-| Stop + delete data volumes | `docker compose down -v` |
-| Restart container | `docker compose restart fenics` |
-| **Update code & rebuild** | `docker compose down && docker compose build && docker compose up -d` |
+### Parallel runs
+
+Simulations run serially by default, which was the fastest setting in benchmarks
+(see the README on `main`). To change it, set `SUBTERRA_MPI_CORES` when starting the backend.
+
+### Desktop HDF5 analyzer
+
+The Qt analyzer needs a display:
+
+```bash
+xhost +local:docker
+docker run --rm -it -e DISPLAY=$DISPLAY -e QT_X11_NO_MITSHM=1 \
+  -v /tmp/.X11-unix:/tmp/.X11-unix:rw -v "$PWD/results:/subterra/results" \
+  subterra-fenics python3 -m src.main analyze-gui /subterra/results/<path>.h5
+```
+
+### Keeping up with `main`
+
+The simulation core is developed on `main`. To bring its changes into this branch:
+
+```bash
+git checkout gui
+git merge main
+```
 
 ## Functionality
 

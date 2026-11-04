@@ -17,11 +17,12 @@
             <select v-model="form.meshMode[0]" class="form-select">
               <option value="hexa">Hexagonal</option>
               <option value="square">Quadratisch</option>
+              <option value="list">Individuelle Liste</option>
             </select>
           </div>
           <div class="form-group">
             <label class="form-label">Ringe</label>
-            <input v-model.number="form.meshMode[1]" type="number" min="1" max="10" class="form-input" />
+            <input v-model.number="form.meshMode[1]" type="number" min="0" max="10" class="form-input" :disabled="form.meshMode[0] === 'list'" />
           </div>
           <div class="form-group">
             <label class="form-label">Konvektion</label>
@@ -30,6 +31,15 @@
               <option :value="false">Deaktiviert</option>
             </select>
           </div>
+        </div>
+        <div v-if="form.meshMode[0] === 'list'" class="form-group" style="margin-top: 1rem;">
+          <label class="form-label">Positionen (JSON, relativ zum Zentrum)</label>
+          <textarea
+            v-model="positionListText"
+            class="form-input"
+            rows="6"
+            placeholder='[[0,0],[5,0],[-5,0],[0,5],[0,-5]]'
+          ></textarea>
         </div>
       </div>
 
@@ -178,6 +188,7 @@ export default {
   data() {
     return {
       form: JSON.parse(JSON.stringify(DEFAULT_PARAMS)),
+      positionListText: '[[0,0]]',
       loading: false,
       error: null,
       success: null,
@@ -191,6 +202,13 @@ export default {
       this.loading = true;
 
       try {
+        if (this.form.meshMode[0] === 'list') {
+          this.form.BTES_positions_relative = this.parsePositionList(this.positionListText);
+          this.form.meshMode[1] = 0;
+        } else {
+          delete this.form.BTES_positions_relative;
+        }
+
         // Create job
         const { data } = await api.createJob(this.form);
         const jobId = data.id;
@@ -216,8 +234,35 @@ export default {
 
     resetForm() {
       this.form = JSON.parse(JSON.stringify(DEFAULT_PARAMS));
+      this.positionListText = '[[0,0]]';
       this.error = null;
       this.success = null;
+    },
+
+    parsePositionList(rawText) {
+      let parsed;
+      try {
+        parsed = JSON.parse(rawText || '[]');
+      } catch (err) {
+        throw new Error('BTES_positions_relative ist kein gueltiges JSON.');
+      }
+
+      if (!Array.isArray(parsed) || parsed.length === 0) {
+        throw new Error('BTES_positions_relative muss eine nicht-leere Liste sein.');
+      }
+
+      const isValid = parsed.every((entry) => (
+        Array.isArray(entry)
+        && entry.length === 2
+        && Number.isFinite(Number(entry[0]))
+        && Number.isFinite(Number(entry[1]))
+      ));
+
+      if (!isValid) {
+        throw new Error('Jeder BTES_positions_relative-Eintrag muss [x, y] mit numerischen Werten sein.');
+      }
+
+      return parsed.map((entry) => [Number(entry[0]), Number(entry[1])]);
     },
   },
 };
