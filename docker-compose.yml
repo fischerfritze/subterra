@@ -1,6 +1,7 @@
-# SubTerra FEniCSx Docker Compose
+# SubTerra FEniCS Docker Compose
 #
-# Single headless container for mesh generation and simulations.
+# Single-container setup for mesh generation and simulations.
+# The FEniCS container uses FEniCSx for finite element analysis.
 #
 # Usage:
 #   docker compose build                          # Build the image
@@ -14,15 +15,23 @@
 
 services:
 
+  # ─── FEniCS Simulation Container ──────────────────────────────────
+  # Heavy scientific image — Python, FEniCS, gmsh, dolfin-convert.
+  # Used for mesh generation and simulations.
   fenics:
     build:
       context: .
       dockerfile: docker/fenics/Dockerfile
     image: subterra-fenics
+    environment:
+      - DISPLAY=${DISPLAY}
+      - QT_X11_NO_MITSHM=1
     volumes:
       # Local directories for parameters, temp files, and results
       - ./params:/subterra/params
+      - ./params/temp:/subterra/params/temp
       - ./results:/subterra/results
+      - /tmp/.X11-unix:/tmp/.X11-unix:rw
     command: ["sleep", "infinity"]
     working_dir: /subterra
     restart: unless-stopped

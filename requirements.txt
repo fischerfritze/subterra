@@ -8,3 +8,4 @@ h5py>=3.10
 matplotlib>=3.5
 psutil>=5.9
 python-box>=7.0
+PyQt5>=5.15
