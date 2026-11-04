@@ -7,4 +7,5 @@ gmsh>=4.12
 h5py>=3.10
 matplotlib>=3.5
 psutil>=5.9
+pyshp>=2.3
 python-box>=7.0

@@ -82,7 +82,8 @@ def run_calculation():
         x_0=params_si.mesh.xCenter.value,
         y_0=params_si.mesh.yCenter.value,
         distance=params_si.mesh.boreholeDistance.value,
-        position_list=getattr(params, "BTES_positions_relative", None)
+        position_list=getattr(params, "BTES_positions_relative", None),
+        shapefile=msh.resolve_shapefile(params, _paths.PARAMETER_FILE)
     )
 
     return run_simulation(params, params_si)
@@ -220,6 +221,8 @@ def _run_simulation(params: Box, params_si: Box):
         if mode_detail == 0:
             mode_detail = len(msh.load_locations())
         mode_label = f"list_{mode_detail}"
+    elif mode_type == "shp":
+        mode_label = f"shp_{len(msh.load_locations())}"
     elif mode_param is None:
         mode_label = str(mode_type)
     else:

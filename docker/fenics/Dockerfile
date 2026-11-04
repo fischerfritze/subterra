@@ -17,7 +17,8 @@ RUN pip install --no-cache-dir \
     psutil \
     scipy \
     h5py \
-    matplotlib
+    matplotlib \
+    pyshp
 
 ENV MPLBACKEND=Agg
 

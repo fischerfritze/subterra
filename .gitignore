@@ -23,6 +23,7 @@ dist/
 results/
 meshes/
 updates/
+params/shapefiles/
 
 
 # Generated at runtime

@@ -94,7 +94,8 @@ def run_mesh_generation(parameter_file: str = PARAMETER_FILE,
         x_0=params_si.mesh.xCenter.value,
         y_0=params_si.mesh.yCenter.value,
         distance=params_si.mesh.boreholeDistance.value,
-        position_list=getattr(params, "BTES_positions_relative", None)
+        position_list=getattr(params, "BTES_positions_relative", None),
+        shapefile=msh.resolve_shapefile(params, parameter_file)
     )
 
     _write_progress(parameter_file, 'mesh', 3, 3, 'Mesh fertig.')

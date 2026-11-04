@@ -13,9 +13,11 @@ Physical groups written into the .msh:
 import math
 import json
 import os
+import re
 
 import gmsh
 import numpy as np
+import shapefile as pyshp
 
 import src.simulation.utils.paths as _paths
 
@@ -42,7 +44,7 @@ LOCATIONS_FILE = None  # set dynamically
 # Public API
 # ---------------------------------------------------------------------------
 
-def generate_mesh(mode, x_0, y_0, distance, position_list=None):
+def generate_mesh(mode, x_0, y_0, distance, position_list=None, shapefile=None):
     """Generate mesh and save locations to JSON.
 
     Args:
@@ -51,6 +53,7 @@ def generate_mesh(mode, x_0, y_0, distance, position_list=None):
         y_0:      y-coordinate of BHE field centre.
         distance: BHE spacing in metres.
         position_list: Optional list of [dx, dy] offsets for list mode.
+        shapefile: Path to a point shapefile with BHE positions for shp mode.
 
     Returns:
         list of [x, y] coordinate pairs (serialisable).
@@ -65,6 +68,9 @@ def generate_mesh(mode, x_0, y_0, distance, position_list=None):
     elif mode[0] == 'list':
         locations, EWS_dict = generate_list_ews(
             x_b0=x_0, y_b0=y_0, position_list=position_list)
+    elif mode[0] == 'shp':
+        locations, EWS_dict = generate_shp_ews(
+            x_b0=x_0, y_b0=y_0, shapefile=shapefile)
     else:
         raise ValueError(f"Unknown mode: {mode}")
 
@@ -195,6 +201,66 @@ def generate_list_ews(x_b0, y_b0, position_list):
     return locations, list_EWS
 
 
+def resolve_shapefile(params, parameter_file):
+    """Return the shapefile path from params, relative to the parameter file."""
+    shapefile = getattr(params, "shapefile", None)
+    if shapefile is None:
+        return None
+    return os.path.join(
+        os.path.dirname(os.path.abspath(parameter_file)), shapefile)
+
+
+def read_shapefile_points(path):
+    """Read BHE positions from the geometry of a metric point shapefile.
+
+    Returns:
+        list of (x, y) coordinate pairs in metres.
+    """
+    if not path:
+        raise ValueError("For meshMode ['shp', ...], 'shapefile' must be set.")
+    if not os.path.exists(path):
+        raise FileNotFoundError(f"Shapefile not found: {path}")
+
+    prj_file = os.path.splitext(path)[0] + ".prj"
+    if not os.path.exists(prj_file):
+        raise FileNotFoundError(
+            f"Projection file not found: {prj_file}. "
+            "It is needed to confirm that coordinates are in metres."
+        )
+    with open(prj_file, "r") as f:
+        prj = f.read()
+    if not prj.lstrip().startswith("PROJCS") \
+            or not re.search(r'UNIT\["met(er|re)"', prj, re.IGNORECASE):
+        raise ValueError(
+            f"Shapefile {path} must use a projected coordinate system in metres."
+        )
+
+    with pyshp.Reader(path) as reader:
+        if reader.shapeType not in (pyshp.POINT, pyshp.POINTM, pyshp.POINTZ):
+            raise ValueError(
+                f"Shapefile {path} must contain points, "
+                f"found type {reader.shapeTypeName}."
+            )
+        points = [tuple(shape.points[0][:2])
+                  for shape in reader.shapes() if shape.points]
+
+    if not points:
+        raise ValueError(f"Shapefile {path} contains no points.")
+    return points
+
+
+def generate_shp_ews(x_b0, y_b0, shapefile):
+    """Generate BHE layout from a point shapefile, centred on (x_b0, y_b0)."""
+    points = read_shapefile_points(shapefile)
+    x_c, y_c = np.mean(points, axis=0)
+    print(f"Shapefile {shapefile}: {len(points)} BHE, "
+          f"centroid ({x_c:.3f}, {y_c:.3f}) placed at ({x_b0}, {y_b0})")
+
+    return generate_list_ews(
+        x_b0=x_b0, y_b0=y_b0,
+        position_list=[[x - x_c, y - y_c] for x, y in points])
+
+
 # ---------------------------------------------------------------------------
 # Gmsh-based meshing  (replaces .geo template + subprocess + dolfin-convert)
 # ---------------------------------------------------------------------------
@@ -220,6 +286,14 @@ def meshing(EWS_dict):
     y_len   = param.mesh.yLength.value / 2
     x_0     = param.mesh.xCenter.value
     y_0     = param.mesh.yCenter.value
+
+    for name, (bx, by) in EWS_dict.items():
+        if abs(bx) >= x_len or abs(by) >= y_len:
+            raise ValueError(
+                f"{name} at ({bx:.2f}, {by:.2f}) lies outside the mesh domain "
+                f"[{-x_len}, {x_len}] x [{-y_len}, {y_len}]. "
+                "Increase mesh.xLength / mesh.yLength or move the field."
+            )
 
     temp_dir = _temp_dir()
     os.makedirs(temp_dir, exist_ok=True)

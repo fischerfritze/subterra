@@ -171,12 +171,24 @@ Defines the BHE layout:
   `"meshMode": ["list", 0]`
   with `"BTES_positions_relative": [[dx1, dy1], [dx2, dy2], ...]`
 
+- BHE positions from a point shapefile
+  `"meshMode": ["shp", 0]`
+  with `"shapefile": "shapefiles/my_field.shp"`
+
 Format:
 `["type", rings]`  
 `type:` = grid type,  
 `rings` = number of surrounding BHE rings
 
-For `"list"` mode, `rings` is ignored and kept only for compatibility.
+For `"shp"` mode, every point in the shapefile is one BHE. The file needs a `.prj`
+with a projected coordinate system in metres, and its path is relative to the
+parameter file. The field is centred on `mesh.xCenter` / `mesh.yCenter`, and the
+original centroid is written to the log. The domain stays a rectangle, so choose
+`mesh.xLength` / `mesh.yLength` with enough distance to the fixed-temperature boundary.
+Files in `params/shapefiles/` are ignored by Git. `params/parameter_suedufer.json`
+is an example that expects a local `params/shapefiles/Suedufer_8m.shp`.
+
+For `"list"` and `"shp"` mode, `rings` is ignored and kept only for compatibility.
 Coordinates in `BTES_positions_relative` are meter offsets relative to
 `mesh.xCenter` / `mesh.yCenter`.
 
