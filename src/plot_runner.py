@@ -15,7 +15,7 @@ import json
 import os
 import traceback
 
-from src.simulation.utils.paths import PARAMETER_FILE
+from src.simulation.utils.paths import PARAMETER_FILE, RESULTS_DIR
 from src.visualization.contour_plot import plot
 
 
@@ -25,19 +25,18 @@ def run_plot_generation(parameter_file: str = PARAMETER_FILE,
                         vmax_c: float = 40.0):
     """Generate contour plots from simulation results.
 
-    If parameter_file is given, derives the results directory from it
-    and finds all .h5 files automatically.
+    Finds all .h5 files in the central results directory automatically.
 
     If h5_path is given directly, uses that single file.
 
     Args:
-        parameter_file: Path to parameter.json (to derive results dir).
+        parameter_file: Path to parameter.json (kept for the CLI, results are
+            always read from the central results directory).
         h5_path: Direct path to a single .h5 file (overrides param-based search).
-        out_dir: Output directory for plots. Defaults to results/plots/ next to param file.
+        out_dir: Output directory for plots. Defaults to results/plots/.
         vmax_c: Maximum contour temperature in °C.
     """
-    param_dir = os.path.dirname(os.path.abspath(parameter_file))
-    results_dir = os.path.join(param_dir, 'results')
+    results_dir = RESULTS_DIR
 
     if out_dir is None:
         out_dir = os.path.join(results_dir, 'plots')
@@ -47,13 +46,7 @@ def run_plot_generation(parameter_file: str = PARAMETER_FILE,
     if h5_path:
         h5_files = [h5_path]
     else:
-        h5_files = []
-        # Search in results dir and one level of subdirectories
-        for pattern in [
-            os.path.join(results_dir, '*.h5'),
-            os.path.join(results_dir, '*', '*.h5'),
-        ]:
-            h5_files.extend(glob.glob(pattern))
+        h5_files = glob.glob(os.path.join(results_dir, '**', '*.h5'), recursive=True)
 
     if not h5_files:
         print(f"Keine .h5 Dateien gefunden in {results_dir}")
