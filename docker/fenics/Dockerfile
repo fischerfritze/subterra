@@ -3,6 +3,10 @@ FROM dolfinx/dolfinx:v0.9.0
 
 WORKDIR /subterra
 
+# Editor for working in the container shell
+RUN apt-get update && apt-get install -y --no-install-recommends vim \
+    && rm -rf /var/lib/apt/lists/*
+
 # Copy Python simulation code
 COPY src/ /subterra/src/
 COPY requirements.txt /subterra/requirements.txt
