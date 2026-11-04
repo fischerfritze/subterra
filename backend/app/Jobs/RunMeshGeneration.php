@@ -99,7 +99,7 @@ class RunMeshGeneration implements ShouldQueue
         $paramFile   = $job->parameterFilePath();
 
         // Use env PATH=... prefix so the full parent environment is preserved
-        // (FEniCS/DOLFIN needs MPI, LD_LIBRARY_PATH, etc.)
+        // (FEniCS/DOLFIN needs LD_LIBRARY_PATH, etc.)
         return Process::timeout($this->timeout)
             ->path($projectRoot)
             ->run(implode(' ', [

@@ -58,8 +58,6 @@ services:
       # Name of the Docker volume shared between backend and fenics containers.
       # Must match the volume name defined below (volumes -> jobs_data -> name).
       SUBTERRA_DOCKER_JOBS_VOLUME: subterra_jobs_data
-      # MPI processes per simulation. Serial was the fastest in benchmarks.
-      SUBTERRA_MPI_CORES: ${SUBTERRA_MPI_CORES:-1}
     volumes:
       # Mount Docker socket so queue workers can spawn FEniCS containers
       - /var/run/docker.sock:/var/run/docker.sock

@@ -57,15 +57,4 @@ return [
     */
     'container_work_mount' => '/subterra/work',
 
-    /*
-    |--------------------------------------------------------------------------
-    | MPI Cores
-    |--------------------------------------------------------------------------
-    |
-    | Number of MPI processes for parallel FEniCSx simulation. Serial is the
-    | default: it was faster than 2 and 4 processes on a 107k-vertex 2D mesh.
-    |
-    */
-    'mpi_cores' => (int) env('SUBTERRA_MPI_CORES', 1),
-
 ];

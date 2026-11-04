@@ -101,7 +101,7 @@ class RunSimulation implements ShouldQueue
         $paramFile   = $job->parameterFilePath();
 
         // Use env PATH=... prefix so the full parent environment is preserved
-        // (FEniCS/DOLFIN needs MPI, LD_LIBRARY_PATH, etc.)
+        // (FEniCS/DOLFIN needs LD_LIBRARY_PATH, etc.)
         return Process::timeout($this->timeout)
             ->path($projectRoot)
             ->run(implode(' ', [
@@ -115,7 +115,6 @@ class RunSimulation implements ShouldQueue
     {
         $image  = config('subterra.fenics_container', 'subterra-fenics');
         $volume = config('subterra.docker_jobs_volume', 'subterra_jobs_data');
-        $cores  = config('subterra.mpi_cores', 1);
         $jobId  = $job->id;
 
         return implode(' ', [
@@ -124,8 +123,6 @@ class RunSimulation implements ShouldQueue
             '-v', "{$volume}:/subterra/jobs",
             '-e', "JOB_ID={$jobId}",
             $image,
-            'mpirun',
-            '-np', (string) $cores,
             'python3', '-m', 'src.sim_runner',
             '--params', "/subterra/jobs/{$jobId}/parameter.json",
         ]);
