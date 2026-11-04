@@ -24,3 +24,10 @@ results/
 meshes/
 updates/
 
+
+# Generated at runtime
+params/parameter_si.json
+params/progress.json
+params/temp/*
+!params/temp/README.md
+*.btr

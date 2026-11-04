@@ -6,12 +6,8 @@
   },
   "remoteUser": "root",
   "containerEnv": {
-    "PETSC_DIR": "/usr/local/petsc",
-    "PETSC_ARCH": "linux-gnu-real-32",
-    "SLEPC_DIR": "/usr/local/slepc",
     "OPENBLAS_NUM_THREADS": "1",
-    "OPENBLAS_VERBOSE": "0",
-    "DEB_PYTHON_INSTALL_LAYOUT": "deb_system"
+    "OPENBLAS_VERBOSE": "0"
   },
   "postCreateCommand": "cd backend && composer install && npm install",
   "customizations": {

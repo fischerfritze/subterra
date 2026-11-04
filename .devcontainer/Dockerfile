@@ -1,14 +1,14 @@
 # ─── SubTerra Development Container ────────────────────────────────────
-# Based on FEniCS so simulations can run locally (QUEUE_CONNECTION=sync).
+# Based on FEniCSx so simulations can run locally (QUEUE_CONNECTION=sync).
 # Also includes PHP + Node.js for the Laravel + Vue frontend.
 #
 # In PRODUCTION the architecture is split:
 #   - backend container:  PHP + Node (docker/backend/Dockerfile, lightweight)
-#   - fenics container:   FEniCS only  (docker/fenics/Dockerfile, heavy)
+#   - fenics container:   FEniCSx only  (docker/fenics/Dockerfile, heavy)
 # See docker-compose.yml for the production layout.
 # ───────────────────────────────────────────────────────────────────────
 
-FROM ghcr.io/scientificcomputing/fenics-gmsh:2024-05-30
+FROM dolfinx/dolfinx:v0.9.0
 
 # ── PHP 8.1 + extensions ──────────────────────────────────────────────
 RUN apt-get update && apt-get install -y \
