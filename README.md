@@ -53,17 +53,6 @@ If you use a parameter file outside `/subterra/params` (for example `/subterra/u
 results are still written centrally to `/subterra/results`.
 The mesh/temp directory remains next to the selected parameter file.
 
-#### Run in parallel (optional):
-
-```bash
-docker compose exec fenics mpirun -np 4 python3 -m src.sim_runner --params /subterra/params/parameter.json
-```
-
-Serial is the recommended default. Over five simulated years on a 2D mesh with
-107k vertices (median of three runs), 1 process took 68.7 s, 2 took 117.7 s and
-4 took 86.9 s, with matching results. The direct solver scales poorly at this
-size, so measure before using MPI on larger meshes.
-
 #### Interactive shell inside the container:
 
 ```bash
