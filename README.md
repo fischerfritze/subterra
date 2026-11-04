@@ -46,11 +46,6 @@ docker compose down
 
 Job data stays in the Docker volume `subterra_jobs_data`. `docker compose down -v` deletes it too.
 
-### Parallel runs
-
-Simulations run serially by default, which was the fastest setting in benchmarks
-(see the README on `main`). To change it, set `SUBTERRA_MPI_CORES` when starting the backend.
-
 ### Desktop HDF5 analyzer
 
 The Qt analyzer needs a display:

@@ -43,7 +43,7 @@ class H5Writer:
         # Optional: Vertex-Snapshots (beliebige Shapes) als Gruppe
         self.snapshots = self.h5.create_group("snapshots")
 
-    def add_vertex_snapshot_full(self, name, coords, cells, values, compression="lzf"):
+    def add_vertex_snapshot_full(self, name, mesh, T, compression="lzf"):
             """
             Speichert das Feld in Vertex-Darstellung (DOLFINx):
             - coords: (num_vertices, gdim)
@@ -55,13 +55,29 @@ class H5Writer:
             g.attrs["kind"] = "vertex"
             g.attrs["time_label"] = name  # z.B. "T_vertex_20.0a"
 
-            g.create_dataset("coords", data=coords, compression=compression, chunks=True)
-            g.create_dataset("cells",  data=cells.astype("i4"),  compression=compression, chunks=True)
-            g.create_dataset("values", data=values.astype("f4"), compression=compression, chunks=True)
+            # Geometrie
+            coords = mesh.geometry.x                     # (Nverts, 3)
+            gdim = mesh.geometry.dim
+            coords_2d = coords[:, :gdim]                 # (Nverts, gdim)
+
+            # Cells from topology connectivity
+            mesh.topology.create_connectivity(mesh.topology.dim, 0)
+            conn = mesh.topology.connectivity(mesh.topology.dim, 0)
+            num_cells = mesh.topology.index_map(mesh.topology.dim).size_local
+            cells = np.array(
+                [conn.links(i) for i in range(num_cells)], dtype=np.int32
+            )
+
+            g.create_dataset("coords", data=coords_2d, compression=compression, chunks=True)
+            g.create_dataset("cells",  data=cells,  compression=compression, chunks=True)
+
+            # Feldwerte (CG1: DOF array == vertex values)
+            vals = T.x.array                              # shape (Ndofs,)
+            g.create_dataset("values", data=vals.astype("f4"), compression=compression, chunks=True)
 
             # Metadaten
-            g.attrs["gdim"] = coords.shape[1]
-            g.attrs["num_vertices"] = coords.shape[0]
+            g.attrs["gdim"] = gdim
+            g.attrs["num_vertices"] = coords_2d.shape[0]
             g.attrs["num_cells"] = cells.shape[0]
 
     def add_dof_snapshot(self, name, V_space, T, compression="lzf", save_mesh=None):

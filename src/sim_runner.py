@@ -15,7 +15,6 @@ import os
 import traceback
 
 from box import Box
-from mpi4py import MPI
 
 from src.simulation import calculation
 from src.simulation.utils.convert_to_si import run_conversion
@@ -24,14 +23,6 @@ from src.simulation.utils.paths import (
     PARAMETER_FILE_SI,
     RESULTS_DIR as DEFAULT_RESULTS_DIR,
 )
-
-_rank = MPI.COMM_WORLD.rank
-
-
-def _print0(*args, **kwargs):
-    """Print only on MPI rank 0."""
-    if _rank == 0:
-        print(*args, **kwargs)
 
 
 def run_simulation(parameter_file: str = PARAMETER_FILE,
@@ -66,19 +57,14 @@ def run_simulation(parameter_file: str = PARAMETER_FILE,
     paths_mod.RESULTS_DIR = results_dir
     msh.LOCATIONS_FILE = os.path.join(temp_dir, 'locations.json')
 
-    # Step 1: SI-conversion (rank 0 only, all ranks read the same file afterwards)
-    error = None
-    if _rank == 0:
-        try:
-            run_conversion(parameter_file, parameter_file_si)
-            print(f"SI-Konvertierung erfolgreich: {parameter_file_si}")
-        except Exception as e:
-            print(f"Fehler bei der SI-Konvertierung: {e}")
-            traceback.print_exc()
-            error = str(e)
-    error = MPI.COMM_WORLD.bcast(error, root=0)
-    if error is not None:
-        raise RuntimeError(f"SI-Konvertierung fehlgeschlagen: {error}")
+    # Step 1: SI-conversion
+    try:
+        run_conversion(parameter_file, parameter_file_si)
+        print(f"SI-Konvertierung erfolgreich: {parameter_file_si}")
+    except Exception as e:
+        print(f"Fehler bei der SI-Konvertierung: {e}")
+        traceback.print_exc()
+        raise
 
     # Step 2: Load parameters
     with open(parameter_file_si, "r") as f:
@@ -89,7 +75,7 @@ def run_simulation(parameter_file: str = PARAMETER_FILE,
     # Step 3: Run simulation (mesh must already exist)
     calculation.run_simulation(params, params_si)
 
-    _print0("Simulation complete.")
+    print("Simulation complete.")
 
 
 def main():
