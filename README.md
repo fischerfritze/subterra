@@ -1,7 +1,10 @@
 # SubTerra
 
-This project requires FEniCS, gmsh and more. 
+This project requires FEniCSx, gmsh and more.
 **Using the provided Docker container is strongly recommended.**
+
+This is the headless container version. The web interface (Laravel/Vue) and the
+desktop HDF5 analyzer live on the [`gui`](https://github.com/fischerfritze/subterra/tree/gui) branch.
 
 ## Setup with Docker Container
 
@@ -24,7 +27,7 @@ docker compose build
 ```
 
 This builds the FEniCS image:
-- **subterra-fenics** — FEniCS + gmsh for mesh generation and simulations
+- **subterra-fenics** — FEniCSx + gmsh for mesh generation and simulations
 
 ### 3. Start the container
 
@@ -34,7 +37,7 @@ docker compose up -d
 
 ### 4. Run simulations
 
-#### Generate mesh and run simulation in one workflow:
+#### Generate the mesh:
 
 ```bash
 docker compose exec fenics python3 -m src.mesh_runner --params /subterra/params/parameter.json
@@ -49,6 +52,17 @@ docker compose exec fenics python3 -m src.sim_runner --params /subterra/params/p
 If you use a parameter file outside `/subterra/params` (for example `/subterra/updates/parameter.json`),
 results are still written centrally to `/subterra/results`.
 The mesh/temp directory remains next to the selected parameter file.
+
+#### Run in parallel (optional):
+
+```bash
+docker compose exec fenics mpirun -np 4 python3 -m src.sim_runner --params /subterra/params/parameter.json
+```
+
+Serial is the recommended default. Over five simulated years on a 2D mesh with
+107k vertices (median of three runs), 1 process took 68.7 s, 2 took 117.7 s and
+4 took 86.9 s, with matching results. The direct solver scales poorly at this
+size, so measure before using MPI on larger meshes.
 
 #### Interactive shell inside the container:
 
@@ -129,13 +143,13 @@ subterra/
 ├── docker-compose.yml          # Docker Compose configuration
 ├── docker/
 │   ├── fenics/
-│   │   └── Dockerfile          # FEniCS + gmsh container
-│   └── entrypoint.sh           # FEniCS container entrypoint
+│   │   └── Dockerfile          # FEniCSx + gmsh container
+│   └── entrypoint.sh           # Container entrypoint
 ├── src/                        # Python simulation code
 │   ├── main.py                 # Main routine
 │   ├── mesh_runner.py          # Mesh generation
 │   └── simulation/
-│       ├── calculation.py      # FEniCS simulation
+│       ├── calculation.py      # FEniCSx simulation
 │       ├── mesh.py             # Mesh utilities
 │       ├── powerprofile.py     # Power profile
 │       └── utils/              # Paths, SI conversion, H5 writer
@@ -232,15 +246,6 @@ Folder naming scheme:
 ```bash
 python3 -m src.main plot <h5_path>
 ```
-
-- **Interactive HDF5 analysis GUI**:
-
-```bash
-python3 -m src.main analyze-gui <h5_path>
-```
-
-Note: The GUI requires a desktop display (X11/Wayland). In headless environments,
-use `python3 -m src.main plot <h5_path>` or inspect the HDF5 file directly.
 
 <p align="center">
   <img src="figures/example_result.png" width="600">
