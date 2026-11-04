@@ -38,6 +38,7 @@ set_env SUBTERRA_RUNNER_MODE        "${SUBTERRA_RUNNER_MODE}"
 set_env SUBTERRA_FENICS_IMAGE       "${SUBTERRA_FENICS_IMAGE}"
 set_env SUBTERRA_DOCKER_JOBS_VOLUME "${SUBTERRA_DOCKER_JOBS_VOLUME}"
 set_env SUBTERRA_PROJECT_ROOT       "${SUBTERRA_PROJECT_ROOT}"
+set_env SUBTERRA_MPI_CORES          "${SUBTERRA_MPI_CORES}"
 
 # Ensure storage + cache dirs are writable
 chown -R www-data:www-data /var/www/html/storage /var/www/html/bootstrap/cache 2>/dev/null || true

@@ -18,6 +18,7 @@ dist/
 # Secrets/Env
 .env
 .env.*
+!.env.example
 
 # Subterra
 results/
