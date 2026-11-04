@@ -115,7 +115,7 @@ class RunSimulation implements ShouldQueue
     {
         $image  = config('subterra.fenics_container', 'subterra-fenics');
         $volume = config('subterra.docker_jobs_volume', 'subterra_jobs_data');
-        $cores  = config('subterra.mpi_cores', 4);
+        $cores  = config('subterra.mpi_cores', 1);
         $jobId  = $job->id;
 
         return implode(' ', [
