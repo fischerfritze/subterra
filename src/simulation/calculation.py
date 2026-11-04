@@ -204,6 +204,33 @@ def _eval_at_points_batch(mesh, T_func, points_2d):
     return results
 
 
+def _gather_vertex_field(V_space, T_func):
+    """Collect a CG1 field on rank 0 using global DOF numbering.
+
+    Returns (coords, cells, values) on rank 0 and (None, None, None) elsewhere.
+    Coordinates, cells and values share one numbering, independent of the
+    number of MPI processes.
+    """
+    mesh = V_space.mesh
+    comm = mesh.comm
+    index_map = V_space.dofmap.index_map
+    n_owned = index_map.size_local
+    n_cells = mesh.topology.index_map(mesh.topology.dim).size_local
+
+    coords = V_space.tabulate_dof_coordinates()[:n_owned, :mesh.geometry.dim]
+    values = T_func.x.array[:n_owned]
+    cells_local = V_space.dofmap.list[:n_cells]
+    cells = index_map.local_to_global(
+        cells_local.ravel()).reshape(cells_local.shape)
+
+    # Owned DOFs are numbered contiguously per rank, so concatenating in rank
+    # order yields the global order.
+    gathered = comm.gather((coords, cells, values), root=0)
+    if comm.rank != 0:
+        return None, None, None
+    return tuple(np.concatenate(part) for part in zip(*gathered))
+
+
 # ---------------------------------------------------------------------------
 # Core simulation
 # ---------------------------------------------------------------------------
@@ -599,14 +626,16 @@ def _run_simulation(params: Box, params_si: Box):
             total_flux += E_flux_i
             E_probe_sum += E_probe_i
 
-            # ── Snapshots (rank 0 only) ──
+            # ── Snapshots (gathered on all ranks, written by rank 0) ──
             if time_step in [365 * 1, 365 * 10, 365 * 20, 365 * 30, 365 * 40]:
+                coords, cells, values = _gather_vertex_field(V_space, T)
                 if rank == 0 and writer is not None:
                     t_between = time_step / 365.0
                     writer.add_vertex_snapshot_full(
                         name=f"T_vertex_{t_between:.1f}a",
-                        mesh=mesh,
-                        T=T
+                        coords=coords,
+                        cells=cells,
+                        values=values
                     )
 
             time_step += 1
